@@ -16,39 +16,50 @@ So, write a **Jenkinsfile** in the root of the repository and define there:
 Use the following template for the Jenkinsfile:
 
 ```groovy
+def jobName = env.JOB_NAME
+
 pipeline {
-    // Use any agent
-    // Set the environment variable APP_PORT=9090
-    // Save the job name in a global variable
+    agent any
+    environment {
+        APP_PORT = '9090'
+    }
+    tools { 
+        maven 'Apache Maven 3.8.7'
+    }
+  
     stages {
         stage('Build') {
             steps {
-                // Use the maven package phase to build the project
+                sh 'mvn -B clean package -DskipTests'
             }
         }
         stage('Integration Test') {
-            // Run the following stages in parallel
-                stage('Running Application') {
-                    // Use any agent
-                    // Set 60 seconds to complete the task
+            parallel {
+                stage(runStageName) {
+                    agent any
+                    options {
+                        timeout(time: 60, unit: "SECONDS")
+                    }                  
                     steps {
-                        // Open the script block
-                            // Open the try block
-                                // Use the dir("TODO") { Commands } construct to return to the target folder
-                                // Run the "contact.war" application from the "target" folder
-                            // Open the catch block
-                                // Return "success" if the task is stopped after 60 seconds
-                            // End of try-catch block
-                        // End of the script block
+                          script {
+                              try {
+                                  dir("${env.JENKINS_HOME}/workspace/${jobName}/target") {
+                                      sh 'java -jar contact.war'
+                                  }
+                              } catch (Throwable e) {
+                                  echo "Application stopped after 60 seconds: ${e}"
+                                  currentBuild.result = 'SUCCESS'
+                              }
+                          }
                     }
                 }
                 stage('Running Test') {
                     steps {
-                        // Wait 30 seconds for "contact.war" application to run
-                        // Run only the "RestIT" integration test in the "test" phase of maven
+                        sleep 30
+                        sh 'mvn -B -Dtest=RestIT test'
                     }
                 }
-            // End of parallel stages
+            }
         }        
     }
 }
