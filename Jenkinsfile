@@ -9,7 +9,7 @@ pipeline {
         stage('Build') {
             steps {
                 sh 'mvn -B clean package -DskipTests'
-                stash includes: "target/*. war', name: "war_file'
+                stash includes: "target/*. war', name: "war_file"
             }
         }
         stage('Integration Test') {
