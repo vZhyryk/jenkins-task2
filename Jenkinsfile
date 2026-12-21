@@ -4,15 +4,12 @@ pipeline {
     agent any
     environment {
         APP_PORT = '9090'
-    }
-    tools { 
-        maven 'Apache Maven 3.8.7'
-    }
-  
+    }  
     stages {
         stage('Build') {
             steps {
                 sh 'mvn -B clean package -DskipTests'
+                stash includes: "target/*. war', name: "war_file'
             }
         }
         stage('Integration Test') {
@@ -23,9 +20,11 @@ pipeline {
                         timeout(time: 60, unit: "SECONDS")
                     }                  
                     steps {
+                          unstash 'war_file'
                           script {
                               try {
-                                  dir("${env.JENKINS_HOME}/workspace/${jobName}/target") {
+                                  dir("target") {
+                                      sh 'pwd'
                                       sh 'java -jar contact.war'
                                   }
                               } catch (Throwable e) {
